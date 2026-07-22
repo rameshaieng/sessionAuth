@@ -1,0 +1,129 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.itemsPanel {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e7e7e7;
+  padding-bottom: 0.75rem;
+}
+.panelHead h1 {
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: #0f1111;
+}
+
+.clearBtn {
+  background: none;
+  border: none;
+  color: #007185;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.clearBtn:hover:not(:disabled) {
+  color: #c7511f;
+  text-decoration: underline;
+}
+.clearBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.subtotalRow {
+  text-align: right;
+  padding-top: 1rem;
+  font-size: 1.1rem;
+  color: #0f1111;
+}
+.subtotalAmount {
+  font-weight: 700;
+}
+
+.summary {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  position: sticky;
+  top: 90px;
+}
+.summaryTotal {
+  font-size: 1.05rem;
+  color: #0f1111;
+}
+.signinNote {
+  font-size: 0.85rem;
+  color: #565959;
+}
+.signinNote a {
+  color: #007185;
+  text-decoration: none;
+}
+.checkoutBtn {
+  background: #ffd814;
+  border: 1px solid #fcd200;
+  border-radius: 20px;
+  padding: 0.55rem;
+  font-size: 0.9rem;
+  cursor: not-allowed;
+  opacity: 0.7;
+  color: #0f1111;
+}
+.demoNote {
+  font-size: 0.75rem;
+  color: #949494;
+  text-align: center;
+}
+
+/* Empty state */
+.empty {
+  background: #fff;
+  border-radius: 8px;
+  padding: 3rem 2rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+.empty h1 {
+  font-size: 1.5rem;
+  color: #0f1111;
+}
+.empty p {
+  color: #565959;
+}
+.shopBtn {
+  background: #ffd814;
+  border: 1px solid #fcd200;
+  border-radius: 20px;
+  padding: 0.55rem 1.5rem;
+  text-decoration: none;
+  color: #0f1111;
+  font-size: 0.9rem;
+}
+.shopBtn:hover {
+  background: #f7ca00;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .summary {
+    position: static;
+  }
+}

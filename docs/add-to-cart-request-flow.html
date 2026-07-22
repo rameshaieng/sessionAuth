@@ -1,0 +1,647 @@
+<title>Add to Cart — Request Flow</title>
+<style>
+  :root {
+    /* palette grounded in the project's own Amazon-style header */
+    --ink: #131921;
+    --ink-2: #232f3e;
+    --amber: #febd69;
+    --amber-deep: #e8971f;
+    --teal: #007185;
+    --teal-soft: #2a94a8;
+    --good: #067d62;
+    --warn: #c45500;
+
+    /* neutrals biased slightly toward the navy ink */
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --line: #d9dfe7;
+    --line-soft: #e7ebf1;
+    --text: #1b2733;
+    --text-2: #55637a;
+    --text-3: #8a95a8;
+
+    --client: var(--teal);
+    --server: var(--amber-deep);
+
+    --radius: 14px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1319;
+      --surface: #161d26;
+      --surface-2: #1d2733;
+      --line: #2b3644;
+      --line-soft: #232e3b;
+      --text: #e8edf3;
+      --text-2: #a3b0c2;
+      --text-3: #6d7b90;
+      --client: #34a9bd;
+      --server: var(--amber);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1319;
+    --surface: #161d26;
+    --surface-2: #1d2733;
+    --line: #2b3644;
+    --line-soft: #232e3b;
+    --text: #e8edf3;
+    --text-2: #a3b0c2;
+    --text-3: #6d7b90;
+    --client: #34a9bd;
+    --server: var(--amber);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --line: #d9dfe7;
+    --line-soft: #e7ebf1;
+    --text: #1b2733;
+    --text-2: #55637a;
+    --text-3: #8a95a8;
+    --client: var(--teal);
+    --server: var(--amber-deep);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 2rem) 4rem;
+  }
+
+  /* ---------- header ---------- */
+  .masthead {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 1.6rem;
+    margin-bottom: 2.2rem;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--server);
+    margin: 0 0 0.7rem;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: clamp(1.7rem, 4.5vw, 2.6rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.6rem;
+    text-wrap: balance;
+    font-weight: 800;
+  }
+  h1 .verb {
+    font-family: var(--mono);
+    background: var(--server);
+    color: var(--ink);
+    font-size: 0.55em;
+    font-weight: 700;
+    padding: 0.12em 0.45em;
+    border-radius: 6px;
+    vertical-align: middle;
+    letter-spacing: 0;
+  }
+  .lede {
+    color: var(--text-2);
+    font-size: 1.02rem;
+    max-width: 62ch;
+    margin: 0.3rem 0 0;
+  }
+
+  /* ---------- at-a-glance mini map ---------- */
+  .glance {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin: 1.8rem 0 0.6rem;
+  }
+  .node {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.9rem 0.8rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-content: center;
+  }
+  .node .ic { font-size: 1.35rem; line-height: 1; }
+  .node .nm { font-weight: 700; font-size: 0.92rem; }
+  .node .sub { font-family: var(--mono); font-size: 0.68rem; color: var(--text-3); }
+  .node.client { border-top: 3px solid var(--client); }
+  .node.server { border-top: 3px solid var(--server); }
+  .node.db { border-top: 3px solid var(--good); }
+  .hop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    color: var(--text-3);
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    min-width: 54px;
+  }
+  .hop .arrow { font-size: 1.1rem; color: var(--server); }
+  .glance-note {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-2);
+    text-align: center;
+    margin: 0.4rem 0 0;
+  }
+  .glance-note b { color: var(--client); }
+
+  /* ---------- zone bands ---------- */
+  .zone-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 2.6rem 0 0.4rem;
+  }
+  .zone-head .tag {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 0.28em 0.6em;
+    border-radius: 6px;
+  }
+  .zone-head.c .tag { background: color-mix(in srgb, var(--client) 16%, transparent); color: var(--client); }
+  .zone-head.s .tag { background: color-mix(in srgb, var(--server) 20%, transparent); color: var(--server); }
+  .zone-head.r .tag { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+  .zone-head .dir { font-size: 0.86rem; color: var(--text-2); }
+
+  /* ---------- the spine + steps ---------- */
+  .flow {
+    position: relative;
+    margin-top: 0.6rem;
+    padding-left: 3.1rem;
+  }
+  .flow::before {
+    content: "";
+    position: absolute;
+    left: 1.15rem;
+    top: 0.4rem;
+    bottom: 0.4rem;
+    width: 2px;
+    background: linear-gradient(var(--client), var(--server) 55%, var(--good));
+  }
+  .step { position: relative; margin-bottom: 0.9rem; }
+  .step .num {
+    position: absolute;
+    left: -3.1rem;
+    top: 0;
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--line);
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+  .step.c .num { border-color: var(--client); color: var(--client); }
+  .step.s .num { border-color: var(--server); color: var(--server); }
+  .step.r .num { border-color: var(--good); color: var(--good); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+  }
+  .card h3 {
+    margin: 0 0 0.15rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .path {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--text-3);
+    margin: 0 0 0.55rem;
+    word-break: break-word;
+  }
+  .card p { margin: 0.35rem 0 0; color: var(--text-2); font-size: 0.93rem; }
+  .card p.body-strong { color: var(--text); }
+  code {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    background: var(--surface-2);
+    padding: 0.1em 0.4em;
+    border-radius: 5px;
+    color: var(--text);
+  }
+
+  /* ---------- middleware chain ---------- */
+  .chain {
+    list-style: none;
+    counter-reset: mw;
+    margin: 0.8rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .chain li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.7rem;
+    align-items: baseline;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    border-left: 3px solid var(--server);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+  }
+  .chain li .mw-name {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .chain li .mw-what { color: var(--text-2); font-size: 0.88rem; }
+  .chain li::before {
+    counter-increment: mw;
+    content: counter(mw);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--server);
+    font-weight: 700;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .chain li.spot { border-left-color: var(--client); background: color-mix(in srgb, var(--client) 8%, var(--surface-2)); }
+  .chain li.spot .mw-name { color: var(--client); }
+
+  /* ---------- fork ---------- */
+  .fork {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-top: 0.8rem;
+  }
+  .branch {
+    border-radius: 10px;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .branch .bh {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+  .branch.guest { border-top: 3px solid var(--teal-soft); }
+  .branch.guest .bh { color: var(--teal-soft); }
+  .branch.user { border-top: 3px solid var(--good); }
+  .branch.user .bh { color: var(--good); }
+  .branch p { margin: 0; font-size: 0.86rem; color: var(--text-2); }
+
+  /* ---------- study notes ---------- */
+  .note {
+    margin-top: 0.7rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.55rem;
+    background: color-mix(in srgb, var(--amber) 12%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--amber-deep) 35%, var(--line));
+    border-radius: 10px;
+    padding: 0.6rem 0.8rem;
+  }
+  .note .lbl {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--amber-deep);
+    text-transform: uppercase;
+    padding-top: 0.15rem;
+  }
+  :root[data-theme="dark"] .note .lbl,
+  .note .lbl { color: var(--amber-deep); }
+  @media (prefers-color-scheme: dark) { .note .lbl { color: var(--amber); } }
+  :root[data-theme="dark"] .note .lbl { color: var(--amber); }
+  .note p { margin: 0; font-size: 0.88rem; color: var(--text); }
+
+  /* ---------- summary + takeaways ---------- */
+  .summary {
+    margin-top: 3rem;
+    background: var(--ink);
+    color: #eef1f5;
+    border-radius: var(--radius);
+    padding: 1.5rem 1.4rem;
+  }
+  .summary .eyebrow { color: var(--amber); }
+  .summary .oneliner {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    margin: 0;
+    color: #dfe6ef;
+  }
+  .summary .oneliner b { color: var(--amber); font-weight: 700; }
+
+  .takeaways {
+    margin-top: 1.6rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.7rem;
+  }
+  .ta {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.85rem 0.95rem;
+  }
+  .ta .k {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--server);
+    font-weight: 700;
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+  .ta p { margin: 0; font-size: 0.88rem; color: var(--text-2); }
+
+  footer {
+    margin-top: 2.4rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-3);
+  }
+
+  @media (max-width: 620px) {
+    .glance { grid-template-columns: 1fr; }
+    .hop { flex-direction: row; min-width: 0; padding: 0.1rem 0; }
+    .hop .arrow { transform: rotate(90deg); }
+    .fork { grid-template-columns: 1fr; }
+    .flow { padding-left: 2.6rem; }
+    .step .num { left: -2.6rem; width: 2rem; height: 2rem; }
+    .flow::before { left: 0.95rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Request Lifecycle · Study Notes</p>
+    <h1>“Add to Cart” <span class="verb">POST /api/cart</span> — one click, end to end</h1>
+    <p class="lede">Follow a single button press from the product card, across the network with its session cookie, through the Express middleware chain, into the service that decides guest vs. logged-in — and back to the badge that updates instantly.</p>
+
+    <div class="glance">
+      <div class="node client">
+        <span class="ic">🖥️</span>
+        <span class="nm">Browser</span>
+        <span class="sub">React 19 SPA</span>
+      </div>
+      <div class="hop">
+        <span class="arrow">→</span>
+        <span>POST + cookie</span>
+      </div>
+      <div class="node server">
+        <span class="ic">⚙️</span>
+        <span class="nm">Express API</span>
+        <span class="sub">middleware → service</span>
+      </div>
+      <div class="hop">
+        <span class="arrow">→</span>
+        <span>SQL</span>
+      </div>
+      <div class="node db">
+        <span class="ic">🗄️</span>
+        <span class="nm">MySQL</span>
+        <span class="sub">session · cart</span>
+      </div>
+    </div>
+    <p class="glance-note">The <b>connect.sid</b> cookie rides every request automatically — it's what tells the server who you are.</p>
+  </header>
+
+  <!-- ============ ZONE A: CLIENT ============ -->
+  <div class="zone-head c">
+    <span class="tag">Zone A · Frontend</span>
+    <span class="dir">The click leaves the browser ↓</span>
+  </div>
+
+  <div class="flow">
+
+    <div class="step c">
+      <div class="num">01</div>
+      <div class="card">
+        <h3>Button click</h3>
+        <p class="path">frontend/src/components/ProductCard/ProductCard.jsx</p>
+        <p class="body-strong"><code>onAdd()</code> fires and calls <code>addToCart(product.id, 1)</code>.</p>
+        <p>A local <code>adding</code> state disables the button so the user can't double-fire while the request is in flight.</p>
+      </div>
+    </div>
+
+    <div class="step c">
+      <div class="num">02</div>
+      <div class="card">
+        <h3>Context action</h3>
+        <p class="path">frontend/src/contexts/CartContext.jsx</p>
+        <p class="body-strong"><code>addToCart</code> delegates to <code>cartService.add(productId, quantity)</code>.</p>
+        <p>The component never talks to the network directly — the context owns cart state so every screen shares one source of truth.</p>
+      </div>
+    </div>
+
+    <div class="step c">
+      <div class="num">03</div>
+      <div class="card">
+        <h3>HTTP call</h3>
+        <p class="path">frontend/src/services/cart.service.js → services/api.js</p>
+        <p class="body-strong">Axios sends <code>POST /api/cart</code> with body <code>{ product_id, quantity }</code>.</p>
+        <div class="note">
+          <span class="lbl">Why</span>
+          <p>The axios instance sets <code>withCredentials: true</code>, so the browser attaches the <code>connect.sid</code> session cookie to this request without any extra code. This single flag is the backbone of cookie-based auth.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ZONE B: SERVER ============ -->
+    <div class="zone-head s" style="margin-left:-3.1rem;">
+      <span class="tag">Zone B · Server pipeline</span>
+      <span class="dir">The request enters Express ↓</span>
+    </div>
+
+    <div class="step s">
+      <div class="num">04</div>
+      <div class="card">
+        <h3>Middleware chain</h3>
+        <p class="path">backend/app.js — runs in this exact order</p>
+        <ul class="chain">
+          <li><span class="mw-name">helmet()</span><span class="mw-what">Adds security response headers</span></li>
+          <li><span class="mw-name">cors()</span><span class="mw-what">Confirms the request came from your frontend origin; permits the cookie</span></li>
+          <li><span class="mw-name">morgan</span><span class="mw-what">Logs the request line</span></li>
+          <li><span class="mw-name">cookieParser()</span><span class="mw-what">Parses the raw <code>Cookie</code> header</span></li>
+          <li><span class="mw-name">express.json()</span><span class="mw-what">Parses the JSON body → <code>req.body</code></span></li>
+          <li class="spot"><span class="mw-name">session(...)</span><span class="mw-what">Reads <code>connect.sid</code>, loads your session row from MySQL → fills <code>req.session</code></span></li>
+        </ul>
+        <div class="note">
+          <span class="lbl">Key</span>
+          <p>Middleware is a <em>chain</em>, not one step. The <code>session</code> middleware is the pivotal one: it turns the opaque cookie back into <code>req.session.user</code>, so later code knows whether you're a guest or logged in.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step s">
+      <div class="num">05</div>
+      <div class="card">
+        <h3>Routing</h3>
+        <p class="path">backend/routes/index.js → routes/cart.routes.js</p>
+        <p class="body-strong"><code>/api/cart</code> matches the cart router, and <code>POST /</code> matches the add-item route.</p>
+      </div>
+    </div>
+
+    <div class="step s">
+      <div class="num">06</div>
+      <div class="card">
+        <h3>Route-level middleware — validation</h3>
+        <p class="path">backend/validators/cart.validator.js · middlewares/validate.middleware.js</p>
+        <p class="body-strong"><code>addToCartValidator</code> checks <code>product_id</code> is a positive integer and the quantity is sane.</p>
+        <div class="note">
+          <span class="lbl">Gate</span>
+          <p><code>validate</code> inspects the result. If a rule failed it <em>short-circuits</em> with <code>400 Bad Request</code> and the controller never runs. Only clean input continues.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step s">
+      <div class="num">07</div>
+      <div class="card">
+        <h3>Controller — thin</h3>
+        <p class="path">backend/controllers/cart.controller.js</p>
+        <p class="body-strong"><code>addItem</code> parses <code>product_id</code> / <code>quantity</code> and calls the service.</p>
+        <p>No business logic lives here — the controller is pure HTTP glue (read request, call service, send response).</p>
+      </div>
+    </div>
+
+    <div class="step s">
+      <div class="num">08</div>
+      <div class="card">
+        <h3>Service — the real decision</h3>
+        <p class="path">backend/services/cart.service.js</p>
+        <p class="body-strong"><code>isLoggedIn(req)</code> checks <code>req.session.user</code> and forks:</p>
+        <div class="fork">
+          <div class="branch guest">
+            <div class="bh">Guest</div>
+            <p>Item is stored in <code>req.session.cart</code> — inside the session itself, persisted in MySQL as session data.</p>
+          </div>
+          <div class="branch user">
+            <div class="bh">Logged in</div>
+            <p>Item is written to <code>cart_items</code> via <code>cart.model.js</code>, inside a transaction.</p>
+          </div>
+        </div>
+        <div class="note">
+          <span class="lbl">Rules</span>
+          <p>Either path checks <strong>stock</strong> before adding and <strong>prevents duplicates</strong> — a repeat product increments the quantity instead of creating a second row.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ZONE C: RESPONSE ============ -->
+    <div class="zone-head r" style="margin-left:-3.1rem;">
+      <span class="tag">Zone C · Response</span>
+      <span class="dir">The server replies ↑ back to React</span>
+    </div>
+
+    <div class="step r">
+      <div class="num">09</div>
+      <div class="card">
+        <h3>Response</h3>
+        <p class="path">backend/services/cart.service.js → utils/ApiResponse.js</p>
+        <p class="body-strong">The service returns the <em>whole</em> cart <code>{ items, subtotal, count }</code>, wrapped by <code>ApiResponse</code> into <code>{ success, message, data }</code> and sent as JSON.</p>
+        <div class="note">
+          <span class="lbl">Design</span>
+          <p>Returning the full recomputed cart (not just "ok") keeps the <strong>server authoritative</strong> — the client never has to guess the new totals.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step r">
+      <div class="num">10</div>
+      <div class="card">
+        <h3>Back in React</h3>
+        <p class="path">frontend/src/contexts/CartContext.jsx</p>
+        <p class="body-strong"><code>setCart(data)</code> updates context state → the header <strong>badge</strong> and cart totals re-render instantly.</p>
+        <p>Because the badge reads <code>count</code> from the same context, it updates the moment state changes — no page reload, no manual refetch.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ SUMMARY ============ -->
+  <section class="summary">
+    <p class="eyebrow">In one sentence</p>
+    <p class="oneliner">Click → axios <b>POST /api/cart</b> (with cookie) → middleware chain (security · <b>session load</b> · validation) → thin controller → service decides <b>guest-session vs. DB cart</b> → returns the whole cart → React updates the badge.</p>
+  </section>
+
+  <div class="takeaways">
+    <div class="ta">
+      <span class="k">Cookie ≠ manual</span>
+      <p><code>withCredentials: true</code> is the only reason the session cookie travels. Forget it and auth silently fails.</p>
+    </div>
+    <div class="ta">
+      <span class="k">Session middleware</span>
+      <p>It's the translator: opaque cookie in, <code>req.session.user</code> out. Everything downstream depends on it.</p>
+    </div>
+    <div class="ta">
+      <span class="k">Validation is a gate</span>
+      <p><code>validate</code> can end the request at step 6 with a 400 — the controller and service never see bad input.</p>
+    </div>
+    <div class="ta">
+      <span class="k">Thin controller</span>
+      <p>Controllers move data; services hold logic; models hold SQL. The fork lives in the service, on purpose.</p>
+    </div>
+    <div class="ta">
+      <span class="k">Guest vs. user</span>
+      <p>Same endpoint, two stores: session array for guests, <code>cart_items</code> table for users. The service picks.</p>
+    </div>
+    <div class="ta">
+      <span class="k">Whole-cart response</span>
+      <p>The API returns the recomputed cart, so the UI stays in sync without recalculating anything itself.</p>
+    </div>
+  </div>
+
+  <footer>Amazon-style Auth &amp; Cart · session + cookie architecture · companion to docs/SESSION.md</footer>
+
+</div>

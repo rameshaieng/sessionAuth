@@ -1,0 +1,472 @@
+<title>Controller · Service · Model — Layered Architecture</title>
+<style>
+  :root {
+    --ink: #131921;
+    --amber: #febd69;
+    --amber-deep: #d98614;
+    --teal: #007185;
+    --green: #067d62;
+    --red: #c40000;
+
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --code-bg: #f1f4f8;
+    --line: #d9dfe7;
+    --line-soft: #e7ebf1;
+    --text: #1b2733;
+    --text-2: #55637a;
+    --text-3: #8a95a8;
+
+    --ctrl: var(--teal);
+    --svc: var(--amber-deep);
+    --mdl: var(--green);
+
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1319; --surface: #161d26; --surface-2: #1d2733; --code-bg: #10161d;
+      --line: #2b3644; --line-soft: #232e3b;
+      --text: #e8edf3; --text-2: #a3b0c2; --text-3: #6d7b90;
+      --ctrl: #34a9bd; --svc: var(--amber); --mdl: #3fbf9b; --red: #ff6b6b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1319; --surface: #161d26; --surface-2: #1d2733; --code-bg: #10161d;
+    --line: #2b3644; --line-soft: #232e3b;
+    --text: #e8edf3; --text-2: #a3b0c2; --text-3: #6d7b90;
+    --ctrl: #34a9bd; --svc: var(--amber); --mdl: #3fbf9b; --red: #ff6b6b;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6f8; --surface: #ffffff; --surface-2: #eef1f5; --code-bg: #f1f4f8;
+    --line: #d9dfe7; --line-soft: #e7ebf1;
+    --text: #1b2733; --text-2: #55637a; --text-3: #8a95a8;
+    --ctrl: var(--teal); --svc: var(--amber-deep); --mdl: var(--green); --red: #c40000;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: clamp(1.5rem,4vw,3.5rem) clamp(1rem,4vw,2rem) 4rem; }
+
+  /* ---------- masthead ---------- */
+  .masthead { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 1.2rem; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--svc); font-weight: 600; margin: 0 0 0.7rem;
+  }
+  h1 {
+    font-size: clamp(1.7rem,4.5vw,2.5rem); line-height: 1.08; letter-spacing: -0.02em;
+    margin: 0 0 0.6rem; font-weight: 800; text-wrap: balance;
+  }
+  .lede { color: var(--text-2); font-size: 1.02rem; max-width: 64ch; margin: 0; }
+
+  .thesis {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 0.6rem; margin-top: 1.5rem;
+  }
+  .thesis div {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0.75rem 0.85rem; text-align: center;
+  }
+  .thesis .w { font-family: var(--mono); font-weight: 700; font-size: 0.9rem; display: block; }
+  .thesis .d { font-size: 0.8rem; color: var(--text-2); }
+  .thesis .c { border-top: 3px solid var(--ctrl); } .thesis .c .w { color: var(--ctrl); }
+  .thesis .s { border-top: 3px solid var(--svc); }  .thesis .s .w { color: var(--svc); }
+  .thesis .m { border-top: 3px solid var(--mdl); }  .thesis .m .w { color: var(--mdl); }
+
+  h2 {
+    font-size: 1.3rem; letter-spacing: -0.01em; margin: 3rem 0 0.3rem; font-weight: 800;
+  }
+  h2 .n {
+    font-family: var(--mono); font-size: 0.75rem; color: var(--text-3);
+    display: block; letter-spacing: 0.12em; font-weight: 600; margin-bottom: 0.15rem;
+  }
+  .sub { color: var(--text-2); margin: 0 0 1.1rem; font-size: 0.95rem; max-width: 64ch; }
+
+  /* ---------- the layer stack ---------- */
+  .stack { display: grid; grid-template-columns: 46px 1fr; gap: 0.9rem; }
+  .rail {
+    position: relative; border-radius: 999px;
+    background: linear-gradient(var(--ctrl), var(--svc) 50%, var(--mdl));
+    opacity: 0.9;
+  }
+  .rail::before, .rail::after {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: 0.58rem; font-weight: 700;
+    letter-spacing: 0.1em; writing-mode: vertical-rl; color: var(--ink);
+  }
+  .rail::before { content: "REQUEST ↓"; top: 8%; }
+  .rail::after { content: "RESPONSE ↑"; bottom: 8%; }
+
+  .layers { display: flex; flex-direction: column; gap: 0.9rem; }
+  .layer {
+    background: var(--surface); border: 1px solid var(--line);
+    border-left: 4px solid var(--line); border-radius: var(--radius);
+    padding: 1.1rem 1.2rem; position: relative;
+  }
+  .layer.ctrl { border-left-color: var(--ctrl); }
+  .layer.svc  { border-left-color: var(--svc); }
+  .layer.mdl  { border-left-color: var(--mdl); }
+
+  .lhead { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .lhead .ic { font-size: 1.3rem; }
+  .lhead h3 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+  .layer.ctrl .lhead h3 { color: var(--ctrl); }
+  .layer.svc  .lhead h3 { color: var(--svc); }
+  .layer.mdl  .lhead h3 { color: var(--mdl); }
+  .lhead .role {
+    font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--text-3); font-weight: 700;
+  }
+  .lpath { font-family: var(--mono); font-size: 0.72rem; color: var(--text-3); margin: 0.3rem 0 0.6rem; }
+  .layer > p { margin: 0.3rem 0 0; color: var(--text-2); font-size: 0.93rem; }
+  .layer > p strong { color: var(--text); }
+
+  .knows { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.85rem; }
+  .knows div {
+    border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.82rem;
+    border: 1px solid var(--line-soft); background: var(--surface-2);
+  }
+  .knows .k { border-left: 3px solid var(--green); }
+  .knows .x { border-left: 3px solid var(--red); }
+  .knows b {
+    font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.08em;
+    text-transform: uppercase; display: block; margin-bottom: 0.15rem;
+  }
+  .knows .k b { color: var(--green); } .knows .x b { color: var(--red); }
+  .knows span { color: var(--text-2); }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line-soft); border-radius: 9px;
+    padding: 0.75rem 0.85rem; overflow-x: auto; margin: 0.85rem 0 0;
+  }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 1.65; color: var(--text); }
+  .cm { color: var(--text-3); font-style: italic; }
+  .kw { color: var(--svc); font-weight: 600; }
+  .st { color: var(--mdl); }
+  .fn { color: var(--ctrl); }
+
+  .verdict {
+    margin-top: 0.8rem; font-family: var(--mono); font-size: 0.75rem;
+    color: var(--text-2); border-top: 1px dashed var(--line); padding-top: 0.6rem;
+  }
+  .verdict b { color: var(--text); }
+
+  .connector {
+    text-align: center; font-family: var(--mono); font-size: 0.68rem;
+    color: var(--text-3); letter-spacing: 0.08em; padding: 0.1rem;
+  }
+
+  /* ---------- why cards ---------- */
+  .why { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 0.7rem; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 0.9rem 1rem;
+  }
+  .card .k {
+    font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--svc); font-weight: 700; display: block; margin-bottom: 0.25rem;
+  }
+  .card h4 { margin: 0 0 0.25rem; font-size: 0.98rem; font-weight: 700; }
+  .card p { margin: 0; font-size: 0.86rem; color: var(--text-2); }
+
+  /* ---------- compare ---------- */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .pane { border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
+  .pane .ph {
+    padding: 0.6rem 0.9rem; font-family: var(--mono); font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.06em; display: flex; align-items: center; gap: 0.4rem;
+  }
+  .pane.bad .ph { background: color-mix(in srgb, var(--red) 14%, var(--surface)); color: var(--red); }
+  .pane.good .ph { background: color-mix(in srgb, var(--green) 14%, var(--surface)); color: var(--green); }
+  .pane pre { border: none; border-radius: 0; margin: 0; background: var(--code-bg); }
+  .pane ul { margin: 0.6rem 0 0.9rem; padding-left: 1.6rem; }
+  .pane li { font-size: 0.82rem; color: var(--text-2); margin-bottom: 0.2rem; }
+
+  /* ---------- table ---------- */
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; min-width: 480px; }
+  th, td { text-align: left; padding: 0.6rem 0.9rem; font-size: 0.87rem; border-bottom: 1px solid var(--line-soft); }
+  th {
+    font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-3); background: var(--surface-2);
+  }
+  tr:last-child td { border-bottom: none; }
+  td.where { font-family: var(--mono); font-weight: 700; font-size: 0.8rem; white-space: nowrap; }
+  td.where.c { color: var(--ctrl); } td.where.s { color: var(--svc); } td.where.m { color: var(--mdl); }
+  td:first-child { color: var(--text-2); }
+
+  /* ---------- dependency rule ---------- */
+  .rule {
+    margin-top: 1rem; background: var(--ink); border-radius: var(--radius);
+    padding: 1.4rem; color: #eef1f5; text-align: center;
+  }
+  .rule .flowline {
+    font-family: var(--mono); font-size: clamp(0.75rem,2.4vw,1rem); font-weight: 700;
+    letter-spacing: 0.04em; margin: 0 0 0.6rem;
+  }
+  .rule .flowline .a { color: var(--amber); }
+  .rule .flowline .arw { color: #6d7b90; margin: 0 0.35em; }
+  .rule p { margin: 0; color: #b9c4d2; font-size: 0.88rem; }
+  .rule p b { color: #fff; }
+
+  footer {
+    margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 0.72rem; color: var(--text-3);
+  }
+
+  @media (max-width: 680px) {
+    .thesis { grid-template-columns: 1fr; }
+    .knows { grid-template-columns: 1fr; }
+    .compare { grid-template-columns: 1fr; }
+    .stack { grid-template-columns: 1fr; }
+    .rail { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Backend Patterns · Study Notes</p>
+    <h1>Controller · Service · Model</h1>
+    <p class="lede">Three layers, one job each. Why we split the backend this way — and exactly how a request travels through them in this project.</p>
+
+    <div class="thesis">
+      <div class="c"><span class="w">CONTROLLER</span><span class="d">handles the <em>HTTP</em></span></div>
+      <div class="s"><span class="w">SERVICE</span><span class="d">handles the <em>thinking</em></span></div>
+      <div class="m"><span class="w">MODEL</span><span class="d">handles the <em>database</em></span></div>
+    </div>
+  </header>
+
+  <!-- ================= THE STACK ================= -->
+  <h2><span class="n">01 · THE STACK</span>The three layers, top to bottom</h2>
+  <p class="sub">A request enters at the top and travels down. Data returns up the same path. No layer ever skips a level, and each only talks to the one beneath it.</p>
+
+  <div class="stack">
+    <div class="rail" aria-hidden="true"></div>
+    <div class="layers">
+
+      <!-- CONTROLLER -->
+      <section class="layer ctrl">
+        <div class="lhead">
+          <span class="ic">🔌</span>
+          <h3>Controller</h3>
+          <span class="role">the translator</span>
+        </div>
+        <p class="lpath">backend/controllers/ — cart.controller.js · auth.controller.js · product.controller.js</p>
+        <p><strong>Job: speak HTTP, nothing else.</strong> Read <code>req</code>, call one service function, send the response. Deliberately thin — usually 3–5 lines.</p>
+
+        <div class="knows">
+          <div class="k"><b>✓ Knows about</b><span>req, res, status codes, the response envelope</span></div>
+          <div class="x"><b>✗ Must not know</b><span>SQL, business rules, transactions</span></div>
+        </div>
+
+        <pre><code><span class="cm">// POST /api/cart — the real code</span>
+<span class="kw">async</span> <span class="fn">addItem</span>(req, res) {
+  <span class="kw">const</span> productId = <span class="fn">parseInt</span>(req.body.product_id, <span class="st">10</span>);
+  <span class="kw">const</span> quantity  = req.body.quantity ? <span class="fn">parseInt</span>(req.body.quantity, <span class="st">10</span>) : <span class="st">1</span>;
+  <span class="kw">const</span> cart = <span class="kw">await</span> CartService.<span class="fn">addToCart</span>(req, productId, quantity);
+  <span class="kw">return</span> ApiResponse.<span class="fn">ok</span>(res, <span class="st">'Item added to cart'</span>, cart);
+}</code></pre>
+        <p class="verdict">Four lines. <b>Zero rules. Zero SQL.</b> That is a healthy controller.</p>
+      </section>
+
+      <div class="connector">▼ hands off to</div>
+
+      <!-- SERVICE -->
+      <section class="layer svc">
+        <div class="lhead">
+          <span class="ic">🧠</span>
+          <h3>Service</h3>
+          <span class="role">the brain</span>
+        </div>
+        <p class="lpath">backend/services/ — cart.service.js · auth.service.js · product.service.js</p>
+        <p><strong>Job: every rule, decision and workflow.</strong> Is there stock? Guest cart or DB cart? Merge these two carts inside a transaction? This is where the application actually <em>decides</em> things.</p>
+
+        <div class="knows">
+          <div class="k"><b>✓ Knows about</b><span>rules, other services, models, ApiError</span></div>
+          <div class="x"><b>✗ Must not know</b><span>res, status codes, HTTP — it <em>throws</em>, never responds</span></div>
+        </div>
+
+        <pre><code><span class="kw">async</span> <span class="fn">addToCart</span>(req, productId, quantity) {
+  <span class="kw">const</span> product = <span class="kw">await</span> ProductModel.<span class="fn">findById</span>(productId);      <span class="cm">// ask the model</span>
+  <span class="kw">if</span> (!product) <span class="kw">throw</span> ApiError.<span class="fn">notFound</span>(<span class="st">'Product not found'</span>);   <span class="cm">// RULE</span>
+  <span class="kw">if</span> (product.stock &lt;= <span class="st">0</span>) <span class="kw">throw</span> ApiError.<span class="fn">badRequest</span>(<span class="st">'Out of stock'</span>); <span class="cm">// RULE</span>
+
+  <span class="kw">if</span> (CartService.<span class="fn">isLoggedIn</span>(req)) {                            <span class="cm">// DECISION</span>
+    <span class="kw">await</span> CartService.<span class="fn">addToUserCart</span>(req.session.user.id, product, qty);
+    <span class="kw">return</span> CartService.<span class="fn">getUserCart</span>(req.session.user.id);
+  }
+  CartService.<span class="fn">addToGuestCart</span>(req, product, qty);                <span class="cm">// guest path</span>
+  <span class="kw">return</span> CartService.<span class="fn">getGuestCart</span>(req);
+}</code></pre>
+        <p class="verdict">Every <b>decision</b> lives here. It <b>throws ApiError</b> instead of sending a response — the service doesn't know HTTP exists.</p>
+      </section>
+
+      <div class="connector">▼ hands off to</div>
+
+      <!-- MODEL -->
+      <section class="layer mdl">
+        <div class="lhead">
+          <span class="ic">🗄️</span>
+          <h3>Model</h3>
+          <span class="role">the librarian</span>
+        </div>
+        <p class="lpath">backend/models/ — cart.model.js · user.model.js · product.model.js</p>
+        <p><strong>Job: talk to the database. Only SQL lives here.</strong> One function = one focused query, always parameterized.</p>
+
+        <div class="knows">
+          <div class="k"><b>✓ Knows about</b><span>tables, columns, SQL, the connection pool</span></div>
+          <div class="x"><b>✗ Must not know</b><span>business rules, req/res, <em>why</em> it's being called</span></div>
+        </div>
+
+        <pre><code><span class="kw">async</span> <span class="fn">insertItem</span>(cartId, productId, quantity, conn = pool) {
+  <span class="kw">const</span> [result] = <span class="kw">await</span> conn.<span class="fn">execute</span>(
+    <span class="st">'INSERT INTO cart_items (cart_id, product_id, quantity) VALUES (?, ?, ?)'</span>,
+    [cartId, productId, quantity]   <span class="cm">// ← ? placeholders = injection-proof</span>
+  );
+  <span class="kw">return</span> result.insertId;
+}</code></pre>
+        <p class="verdict">Pure SQL. It has <b>no idea</b> whether stock was checked — that was the service's job.</p>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ================= WHY ================= -->
+  <h2><span class="n">02 · THE WHY</span>Five reasons we split them</h2>
+  <p class="sub">Each reason is something you can point at in this codebase today.</p>
+
+  <div class="why">
+    <div class="card">
+      <span class="k">Reason 01</span>
+      <h4>Separation of concerns</h4>
+      <p>Each file has <em>one reason to change</em>. New response shape → controller. New rule → service. New column → model.</p>
+    </div>
+    <div class="card">
+      <span class="k">Reason 02</span>
+      <h4>Reusability</h4>
+      <p><code>addToUserCart()</code> is called by <em>both</em> the add-to-cart endpoint <em>and</em> the login cart-merge. Written once, used twice.</p>
+    </div>
+    <div class="card">
+      <span class="k">Reason 03</span>
+      <h4>Testability</h4>
+      <p>Test "does it cap at stock?" by calling the service directly — no HTTP server, no browser needed.</p>
+    </div>
+    <div class="card">
+      <span class="k">Reason 04</span>
+      <h4>Findability</h4>
+      <p>Wrong URL? → routes. Wrong total? → services. Bad query? → models. You always know where to look.</p>
+    </div>
+    <div class="card">
+      <span class="k">Reason 05</span>
+      <h4>Swappability</h4>
+      <p>Migrate MySQL → PostgreSQL and <em>only</em> <code>models/</code> changes. Controllers and services never notice.</p>
+    </div>
+  </div>
+
+  <!-- ================= COMPARE ================= -->
+  <h2><span class="n">03 · THE CONTRAST</span>What happens without layers</h2>
+  <p class="sub">The same feature written two ways. The left is what this project deliberately avoids.</p>
+
+  <div class="compare">
+    <div class="pane bad">
+      <div class="ph">✗ FAT CONTROLLER</div>
+      <pre><code>router.<span class="fn">post</span>(<span class="st">'/cart'</span>, <span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> [rows] = <span class="kw">await</span> pool.<span class="fn">execute</span>(
+    <span class="st">'SELECT * FROM products WHERE id = '</span>
+    + req.body.product_id);        <span class="cm">// 🚨 injection</span>
+  <span class="kw">if</span> (!rows[<span class="st">0</span>]) <span class="kw">return</span> res.<span class="fn">status</span>(<span class="st">404</span>)...
+  <span class="kw">if</span> (rows[<span class="st">0</span>].stock &lt;= <span class="st">0</span>) ...
+  <span class="kw">if</span> (req.session.user) {
+    <span class="cm">// ...30 more lines of SQL + rules</span>
+  }
+});</code></pre>
+      <ul>
+        <li>Rules trapped in one route — can't reuse</li>
+        <li>Needs a server + DB just to test</li>
+        <li>Routing, rules and SQL in one blob</li>
+        <li>DB change rewrites your HTTP code</li>
+        <li>Injection hides in 60 lines</li>
+      </ul>
+    </div>
+
+    <div class="pane good">
+      <div class="ph">✓ LAYERED</div>
+      <pre><code><span class="cm">// controller — transport only</span>
+<span class="kw">const</span> cart = <span class="kw">await</span> CartService.<span class="fn">addToCart</span>(...);
+<span class="kw">return</span> ApiResponse.<span class="fn">ok</span>(res, msg, cart);
+
+<span class="cm">// service — rules only</span>
+<span class="kw">if</span> (product.stock &lt;= <span class="st">0</span>) <span class="kw">throw</span> ApiError...
+<span class="kw">if</span> (isLoggedIn(req)) { ... } <span class="kw">else</span> { ... }
+
+<span class="cm">// model — SQL only</span>
+conn.<span class="fn">execute</span>(<span class="st">'INSERT ... VALUES (?, ?, ?)'</span>,
+  [cartId, productId, quantity]);</code></pre>
+      <ul>
+        <li>Rules reused by endpoint <em>and</em> login-merge</li>
+        <li>Service testable in isolation</li>
+        <li>Each concern in its own file</li>
+        <li>DB swap touches only models</li>
+        <li>Placeholders make injection impossible</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ================= DECISION TABLE ================= -->
+  <h2><span class="n">04 · THE DECISION</span>What goes where</h2>
+  <p class="sub">Use this when writing new code — read the left column, put the code in the right.</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>If the code…</th><th>It belongs in</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Reads <code>req.body</code> / <code>req.params</code></td><td class="where c">CONTROLLER</td><td><code>parseInt(req.body.product_id)</code></td></tr>
+        <tr><td>Sends a status code or JSON</td><td class="where c">CONTROLLER</td><td><code>ApiResponse.ok(res, …)</code></td></tr>
+        <tr><td>Decides <em>if</em> something is allowed</td><td class="where s">SERVICE</td><td><code>if (stock &lt;= 0) throw …</code></td></tr>
+        <tr><td>Coordinates multiple steps</td><td class="where s">SERVICE</td><td>merge cart, then clear session</td></tr>
+        <tr><td>Hashes or compares passwords</td><td class="where s">SERVICE</td><td><code>bcrypt.hash(…)</code></td></tr>
+        <tr><td>Contains SELECT / INSERT / UPDATE / DELETE</td><td class="where m">MODEL</td><td><code>pool.execute('SELECT …')</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ================= ERROR PATH ================= -->
+  <h2><span class="n">05 · THE MISSING LINK</span>How a service throw becomes a 404</h2>
+  <p class="sub">This is what lets the service stay completely HTTP-free.</p>
+
+  <div class="layers">
+    <section class="layer svc" style="border-left-color:var(--text-3)">
+      <pre style="margin-top:0"><code><span class="cm">// 1. service declares WHAT went wrong — no status code, no res</span>
+<span class="kw">throw</span> ApiError.<span class="fn">notFound</span>(<span class="st">'Product not found'</span>);
+        <span class="cm">↓</span>
+<span class="cm">// 2. asyncHandler catches the rejected promise    (utils/asyncHandler.js)</span>
+        <span class="cm">↓</span>
+<span class="cm">// 3. forwards it to Express's error pipeline via next(err)</span>
+        <span class="cm">↓</span>
+<span class="cm">// 4. errorHandler reads err.statusCode → sends the JSON  (middlewares/error.middleware.js)</span>
+{ <span class="st">"success"</span>: <span class="kw">false</span>, <span class="st">"message"</span>: <span class="st">"Product not found"</span> }   <span class="cm">// HTTP 404</span></code></pre>
+      <p class="verdict">The service says <b>what went wrong</b>; the middleware decides <b>how to say it over HTTP</b>. No try/catch in any controller.</p>
+    </section>
+  </div>
+
+  <!-- ================= RULE ================= -->
+  <h2><span class="n">06 · THE LAW</span>Dependencies point one way</h2>
+  <p class="sub">Break this rule and the layers collapse back into spaghetti.</p>
+
+  <div class="rule">
+    <p class="flowline"><span class="a">CONTROLLER</span><span class="arw">──▶</span><span class="a">SERVICE</span><span class="arw">──▶</span><span class="a">MODEL</span></p>
+    <p>A model <b>never</b> calls a service. A service <b>never</b> calls a controller. Each layer knows only the one below it — that single constraint is what keeps the system understandable as it grows.</p>
+  </div>
+
+  <footer>Amazon-style Auth &amp; Cart · MVC + service layer · companion to docs/CONTROLLER-SERVICE-MODEL.md</footer>
+
+</div>

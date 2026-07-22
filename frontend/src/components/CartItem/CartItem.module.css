@@ -1,0 +1,110 @@
+.item {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid #e7e7e7;
+}
+
+.image {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0f1111;
+}
+.brand {
+  font-size: 0.8rem;
+  color: #565959;
+}
+.inStock {
+  font-size: 0.8rem;
+  color: #067d62;
+}
+.outStock {
+  font-size: 0.8rem;
+  color: #c40000;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d5d9d9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f0f2f2;
+}
+.stepper button {
+  border: none;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: #0f1111;
+}
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.qty {
+  min-width: 34px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.divider {
+  color: #ddd;
+}
+
+.remove {
+  background: none;
+  border: none;
+  color: #007185;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.remove:hover {
+  color: #c7511f;
+  text-decoration: underline;
+}
+.remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lineTotal {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0f1111;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .item {
+    grid-template-columns: 80px 1fr;
+  }
+  .image {
+    width: 80px;
+    height: 80px;
+  }
+  .lineTotal {
+    grid-column: 2;
+  }
+}
